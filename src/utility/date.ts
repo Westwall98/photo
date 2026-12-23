@@ -5,17 +5,17 @@ import { setDefaultDateFnLocale } from '@/i18n';
 
 setDefaultDateFnLocale();
 
-const DATE_FORMAT_TINY                   = 'dd MMM yy';
-const DATE_FORMAT_TINY_PLACEHOLDER       = '00 000 00';
+const DATE_FORMAT_TINY                   = 'yyyy-MM-dd HH:mm';
+const DATE_FORMAT_TINY_PLACEHOLDER       = '0000-00-00 00:00';
 
-const DATE_FORMAT_SHORT                  = 'dd MMM yyyy';
-const DATE_FORMAT_SHORT_PLACEHOLDER      = '00 000 0000';
+const DATE_FORMAT_SHORT                  = 'yyyy-MM-dd HH:mm';
+const DATE_FORMAT_SHORT_PLACEHOLDER      = '0000-00-00 00:00';
 
-const DATE_FORMAT_MEDIUM                 = 'dd MMM yy h:mma';
-const DATE_FORMAT_MEDIUM_PLACEHOLDER     = '00 000 00 00:0000';
+const DATE_FORMAT_MEDIUM                 = 'yyyy-MM-dd HH:mm';
+const DATE_FORMAT_MEDIUM_PLACEHOLDER     = '0000-00-00 00:00';
 
-const DATE_FORMAT_LONG                   = 'dd MMM yyyy h:mma';
-const DATE_FORMAT_LONG_PLACEHOLDER       = '00 000 0000 00:0000';
+const DATE_FORMAT_LONG                   = 'yyyy-MM-dd HH:mm';
+const DATE_FORMAT_LONG_PLACEHOLDER       = '0000-00-00 00:00';
 
 const DATE_FORMAT_RSS                    = 'EEE, dd LLL yyyy HH:mm:ss xx';
 const DATE_FORMAT_RSS_PLACEHOLDER        = '000, 00 000 0000 00:00:00 00';
