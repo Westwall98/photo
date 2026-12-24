@@ -1,0 +1,70 @@
+# exif-photo-blog self-hosting stack — Cloudflare R2 + Next.js built-in image optimizer
+#
+# Adapted from LostXine's guide and Taosky's confirmed corrections in
+# sambecker/exif-photo-blog issue #132, plus dbolger's standalone Dockerfile
+# idea. Image bytes live in Cloudflare R2 (as in the issue opener's setup).
+#
+# Images are optimized by Next.js's own /_next/image endpoint (the same URL
+# shape Vercel uses). The old next-image-transformation + imgproxy services
+# are no longer needed and have been removed.
+#
+#   docker compose up -d --build
+#
+# All placeholder values live in `.env` (copy `.env.example` first).
+# Only loopback ports are published: put Nginx/Caddy in front for https.
+
+services:
+  exif-photo-blog:
+    # Fixed image name so a Mac-built image can be loaded on the server and reused
+    image: exif-photo-blog:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # NEXT_PUBLIC_* are baked into the client bundle by `next build`.
+        NEXT_PUBLIC_DOMAIN: ${NEXT_PUBLIC_DOMAIN}
+        NEXT_PUBLIC_CLOUDFLARE_R2_BUCKET: ${NEXT_PUBLIC_CLOUDFLARE_R2_BUCKET}
+        NEXT_PUBLIC_CLOUDFLARE_R2_ACCOUNT_ID: ${NEXT_PUBLIC_CLOUDFLARE_R2_ACCOUNT_ID}
+        NEXT_PUBLIC_CLOUDFLARE_R2_PUBLIC_DOMAIN: ${NEXT_PUBLIC_CLOUDFLARE_R2_PUBLIC_DOMAIN}
+        NEXT_PUBLIC_NAV_TITLE: ${NEXT_PUBLIC_NAV_TITLE:-}
+        NEXT_PUBLIC_META_TITLE: ${NEXT_PUBLIC_META_TITLE:-}
+        NEXT_PUBLIC_IMAGE_QUALITY: ${NEXT_PUBLIC_IMAGE_QUALITY:-}
+        NEXT_PUBLIC_LOCALE: ${NEXT_PUBLIC_LOCALE:-}
+        NEXT_PUBLIC_PRESERVE_ORIGINAL_UPLOADS: ${NEXT_PUBLIC_PRESERVE_ORIGINAL_UPLOADS:-}
+        NEXT_PUBLIC_SOCIAL_NETWORKS: ${NEXT_PUBLIC_SOCIAL_NETWORKS:-}
+        NEXT_PUBLIC_DISABLE_BLUR: ${NEXT_PUBLIC_DISABLE_BLUR:-}
+        NEXT_PUBLIC_HIDE_TEMPLATE_ATTRIBUTION: ${NEXT_PUBLIC_HIDE_TEMPLATE_ATTRIBUTION:-}
+        # build-only: silences Auth.js MissingSecret warnings during prerender
+        AUTH_SECRET: ${AUTH_SECRET}
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      epb-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  epb-postgres:
+    image: postgres:16-alpine
+    env_file:
+      - .env
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # No published port: the app reaches it over the compose network.
+    healthcheck:
+      # $$ escapes Compose interpolation; the variables exist in the container
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB -h localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
