@@ -1,0 +1,63 @@
+# Example Nginx reverse-proxy config for the self-hosting kit (R2 storage).
+# Replace every example.com name and the certificate paths.
+#
+# 2 hostnames are needed (all A/AAAA records -> this server):
+#   photos.example.com  -> Next.js app               127.0.0.1:3000
+#   image.example.com   -> next-image-transformation 127.0.0.1:8999
+#
+# Cloudflare R2 is external: the bucket's public domain (e.g.
+# images.example.com) is a Cloudflare R2 custom domain and does NOT point at
+# this server. CORS for browser uploads is configured on the R2 bucket.
+
+# ---------- photo blog ----------
+server {
+    listen 80;
+    server_name photos.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name photos.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/photos.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/photos.example.com/privkey.pem;
+
+    client_max_body_size 50m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+    }
+}
+
+# ---------- next-image-transformation ----------
+server {
+    listen 80;
+    server_name image.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name image.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/image.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/image.example.com/privkey.pem;
+
+    # The loader produces /image/https://photos.example.com/... paths.
+    # Without this, Nginx collapses "//" and the inner URL breaks.
+    merge_slashes off;
+
+    location / {
+        proxy_pass http://127.0.0.1:8999;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
