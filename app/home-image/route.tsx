@@ -39,7 +39,7 @@ export async function GET() {
 
   return new ImageResponse(
     <HomeImageResponse {...{
-      photos,
+      photos: [],
       width,
       height,
       fontFamily,

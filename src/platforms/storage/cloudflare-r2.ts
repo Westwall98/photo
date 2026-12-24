@@ -40,11 +40,6 @@ export const cloudflareR2Client = () => new S3Client({
     accessKeyId: CLOUDFLARE_R2_ACCESS_KEY,
     secretAccessKey: CLOUDFLARE_R2_SECRET_ACCESS_KEY,
   },
-  // R2 does not implement the SDK's default flexible checksums
-  // (x-amz-checksum-*); only send them when an operation requires them.
-  // Without this, uploads fail with 501 NotImplemented / checksum errors.
-  requestChecksumCalculation: 'WHEN_REQUIRED',
-  responseChecksumValidation: 'WHEN_REQUIRED',
 });
 
 const urlForKey = (key?: string, isPublic = true) => isPublic
@@ -103,7 +98,7 @@ export const cloudflareR2List = async (
     })) ?? []);
 
 export const cloudflareR2Delete = async (Key: string) => {
-  await cloudflareR2Client().send(new DeleteObjectCommand({
+  cloudflareR2Client().send(new DeleteObjectCommand({
     Bucket: CLOUDFLARE_R2_BUCKET,
     Key,
   }));
@@ -115,10 +110,9 @@ export const cloudflareR2GetSignedUrl = (
   expiresIn: number,
 ) => {
   const client = cloudflareR2Client();
-  // Do NOT set ACL: 'public-read' on the PUT command. R2 does not implement
-  // x-amz-acl; public access comes from the bucket's public domain setting.
   const command = method === 'GET'
     ? new GetObjectCommand({ Bucket: CLOUDFLARE_R2_BUCKET, Key })
-    : new PutObjectCommand({ Bucket: CLOUDFLARE_R2_BUCKET, Key });
+    // eslint-disable-next-line @stylistic/max-len
+    : new PutObjectCommand({ Bucket: CLOUDFLARE_R2_BUCKET, Key, ACL: 'public-read' });
   return getSignedUrl(client, command, { expiresIn });
 };

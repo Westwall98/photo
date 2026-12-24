@@ -1,7 +1,3 @@
-// Based on sambecker/exif-photo-blog next.config.ts @ 6849eec (2026-12-21)
-// Changes for self-hosting:
-//   1. output: 'standalone'  (container-friendly build, from dbolger's case)
-//   2. images.loader / loaderFile (next-image-transformation, from LostXine's case)
 import { removeUrlProtocol } from '@/utility/url';
 import type { NextConfig } from 'next';
 import { RemotePattern } from 'next/dist/shared/lib/image-config';
@@ -79,12 +75,7 @@ const IMAGE_QUALITY =
     : 75;
 
 const nextConfig: NextConfig = {
-  // Self-hosting: emit a minimal Node server in .next/standalone
-  output: 'standalone',
   images: {
-    // Self-hosting: offload image resizing to next-image-transformation
-    loader: 'custom',
-    loaderFile: './loader.js',
     imageSizes: [100, 200],
     qualities: [75, IMAGE_QUALITY],
     remotePatterns,
